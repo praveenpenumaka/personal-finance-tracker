@@ -1,0 +1,30 @@
+# Personal and generated data (never commit)
+maildata/
+*.db
+*.db-shm
+*.db-wal
+output/
+
+# Environment and secrets
+.venv/
+.env
+.env.local
+*.mbox
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# OS and editors
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
