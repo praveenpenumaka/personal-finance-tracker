@@ -1,6 +1,6 @@
 # How to run this project
 
-Step-by-step instructions to run the **personal financial agent** (email-based pipeline) on your machine.
+The **personal finance tracker** runs as an email-based pipeline. The recommended way is to use the guided script **`run_pipeline.sh`**, which runs the steps in order and stops on the first failure. This document describes setup, then the script, then the individual steps for manual runs or troubleshooting.
 
 ---
 
@@ -18,11 +18,11 @@ Step-by-step instructions to run the **personal financial agent** (email-based p
 From the project root:
 
 ```bash
-cd lg-fintech
+cd personal-finance-tracker
 uv sync
 ```
 
-This creates a virtual environment and installs dependencies. You do **not** need to activate the venv; use `uv run` for all commands below.
+This creates a virtual environment and installs dependencies. You do **not** need to activate the venv.
 
 Place your mbox file in the project:
 
@@ -52,9 +52,25 @@ export FINANCIAL_DB=/path/to/my/financial_data.db
 
 ---
 
-## 4. Run the email pipeline
+## 4. Run the pipeline
 
-### Step 1: Build the email cache (from mbox)
+### Recommended: use the guided script
+
+From the project root:
+
+```bash
+./run_pipeline.sh
+```
+
+(or `bash run_pipeline.sh`). The script runs the steps below in sequence (build cache → classify with rules → classify with LLM → process emails → aggregate). It checks that Ollama is reachable before the steps that need it and prints clear errors if something is missing. When it finishes, open `output/dashboard.html` in your browser.
+
+If you need to run steps individually (e.g. to retry from a certain step or debug), use the manual steps below.
+
+---
+
+### Manual steps (run individually if needed)
+
+#### Step 1: Build the email cache (from mbox)
 
 First, populate the email cache from your mbox file:
 
@@ -66,7 +82,7 @@ This reads the mbox from `MBOX_DIR` / `MBOX_FILE`, extracts headers and body fro
 
 **If the cache is empty:** You'll see `Email cache is empty. Run build_email_cache.py first.` Run Step 1 above.
 
-### Step 2: Classify emails (rules + LLM → cache)
+#### Step 2: Classify emails (rules + LLM → cache)
 
 **Recommended: two runs** (rules first is fast; LLM only on the rest).
 
@@ -92,7 +108,7 @@ uv run python classify_financial_emails.py --llm-only
 
 **If Ollama is not running:** `--llm-only` (or the default single run) will fail. Start Ollama and ensure the model is pulled (`ollama pull llama3.2` or the model set in `OLLAMA_MODEL`).
 
-### Step 3: Process financial emails (extract → SQLite)
+#### Step 3: Process financial emails (extract → SQLite)
 
 ```bash
 uv run python process_emails.py
@@ -106,7 +122,7 @@ This script:
 
 **If no financial emails in cache:** Run `build_email_cache.py` then `classify_financial_emails.py` first.
 
-### Step 4: Aggregate and build dashboard
+#### Step 4: Aggregate and build dashboard
 
 After at least one successful run of `process_emails.py` (Step 3):
 
@@ -122,7 +138,7 @@ This:
 
 If the DB doesn’t exist yet, you’ll see: `DB not found: ... Run process_emails.py first.`
 
-### Step 5: View the dashboard
+#### Step 5: View the dashboard
 
 Open the generated HTML in your browser (file:// is fine):
 
@@ -135,6 +151,8 @@ Or open `output/dashboard.html` from your file manager. No server needed; data i
 ---
 
 ## 5. Run order summary
+
+**To run everything:** use `./run_pipeline.sh` (recommended). It runs the pipeline steps below in order. For manual or partial runs, use this order:
 
 | Order | Command | Purpose |
 |-------|---------|--------|
@@ -170,15 +188,3 @@ The database is created automatically on first `process_emails.py` run. If you w
 ```bash
 uv run python -c "from financial_db import init_db; init_db()"
 ```
-
----
-
-## 8. Legacy: Top Gainers agent
-
-The **top gainers** LangGraph agent is in `agent.py` and is separate from the email pipeline. To run it:
-
-```bash
-uv run python agent.py
-```
-
-See `agent.py` and the README for options (streaming, run until node, custom graph, etc.).

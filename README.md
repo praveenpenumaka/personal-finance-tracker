@@ -1,6 +1,6 @@
-# Personal Financial Agent (using emails)
+# Personal Finance Tracker (using emails)
 
-A **personal financial agent** that uses your **email** to track and understand your finances. It ingests mail from an mbox export (e.g. Gmail “All Mail”), extracts transactions and financial events, stores them in a local SQLite database, and can produce summaries and a simple dashboard—all on your machine with no data sent elsewhere.
+A **personal finance tracker** that uses your **email** to track and understand your finances. It ingests mail from an mbox export (e.g. Gmail “All Mail”), extracts transactions and financial events, stores them in a local SQLite database, and can produce summaries and a simple dashboard—all on your machine with no data sent elsewhere.
 
 ## Goals
 
@@ -28,7 +28,7 @@ A **personal financial agent** that uses your **email** to track and understand 
 From the project root:
 
 ```bash
-cd lg-fintech
+cd personal-finance-tracker
 uv sync
 ```
 
@@ -55,33 +55,27 @@ Output (aggregated JSON, dashboard HTML) is written to `output/` by default.
 
 ## Running
 
-1. **Process emails** (reads mbox, filters non-financial with Ollama, extracts structured data with Ollama, stores in SQLite). Requires Ollama running locally, e.g. `ollama serve` and `ollama pull llama3.2`:
+From the project root, run the pipeline script. It guides you through the steps (build cache → classify → extract → aggregate) and stops on the first failure:
 
-   ```bash
-   uv run python process_emails.py
-   ```
+```bash
+./run_pipeline.sh
+```
 
-   The database is created automatically. Already-processed emails (by `Message-ID`) are skipped on re-runs.
+(or `bash run_pipeline.sh` if not executable). Ensure **Ollama** is running (e.g. `ollama serve` and `ollama pull llama3.2`) before running; the script will check and prompt you if it’s not reachable. When it finishes, open `output/dashboard.html` in your browser (file://). Data is embedded in the HTML so it works fully offline.
 
-2. **Aggregate and build dashboard**:
-
-   ```bash
-   uv run python aggregate.py
-   ```
-
-   This writes `output/aggregated.json` and `output/dashboard.html`.
-
-3. **View the dashboard** – Open `output/dashboard.html` in your browser (file://). Data is embedded in the HTML so it works fully offline.
+For running individual steps or troubleshooting, see **run.md**.
 
 ## Project layout
 
 ```
-lg-fintech/
+personal-finance-tracker/
 ├── .python-version       # Pins Python to 3.12 (for uv)
-├── agent.py              # LangGraph agent (legacy: top gainers web-search pipeline)
-├── process_emails.py     # Mbox → filter financial → Ollama extract → SQLite
+├── run_pipeline.sh       # Guided pipeline: cache → classify → extract → aggregate (run this)
+├── build_email_cache.py  # Mbox → email_cache.db
+├── classify_financial_emails.py  # Rules + LLM classification
+├── process_emails.py     # Financial emails → Ollama extract → SQLite
 ├── aggregate.py          # SQLite → aggregated JSON + dashboard HTML
-├── financial_email_config.py   # Paths and settings for the email-based financial pipeline
+├── financial_email_config.py   # Paths and settings
 ├── financial_db.py       # SQLite schema and helpers for financial_entries
 ├── maildata/             # Place your mbox export(s) here (or set MBOX_DIR)
 ├── output/               # Generated aggregated.json and dashboard.html
@@ -98,13 +92,3 @@ lg-fintech/
 | `uv run python <script>` | Run script in project env (no activate needed) |
 | `uv add <package>` | Add a dependency and update lockfile |
 | `uv lock` | Refresh lock file from pyproject.toml |
-
-## Legacy: Top Gainers agent
-
-The repo still includes `agent.py`, a LangGraph pipeline that searches the web for top stock gainers (e.g. Indian market), crawls pages, and summarizes with Ollama. Run it with:
-
-```bash
-uv run python agent.py
-```
-
-See the script’s docstring and code for options (streaming, run until node, custom graph with checkpointer, etc.). This is separate from the email-based personal financial agent described above.
